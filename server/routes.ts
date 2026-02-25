@@ -33,11 +33,6 @@ export async function registerRoutes(
   app.post(api.bets.place.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     
-    const state = gameEngine.getStatus();
-    if (state.status !== 'betting') {
-      return res.status(400).json({ message: "Betting is closed" });
-    }
-
     try {
       const input = api.bets.place.input.parse(req.body);
       
@@ -47,7 +42,10 @@ export async function registerRoutes(
       }
 
       const state = gameEngine.getStatus();
-      const targetRoundId = state.status === 'betting' ? state.roundId : (state.roundId ? state.roundId + 1 : null);
+      // If round is active or crashed, bet for the next round
+      const targetRoundId = (state.status === 'active' || state.status === 'crashed') 
+        ? (state.roundId ? state.roundId + 1 : null)
+        : state.roundId;
 
       if (!targetRoundId) {
         return res.status(400).json({ message: "No active round to bet on" });

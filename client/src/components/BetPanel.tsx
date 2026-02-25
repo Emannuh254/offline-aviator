@@ -61,7 +61,7 @@ export function BetPanel({
   const hasActiveBet = myBet?.bet.status === 'active';
   const hasWonBet = myBet?.bet.status === 'won';
   
-  const canBet = isBettingPhase && !myBet;
+  const canBet = (isBettingPhase || isActive || gameState.status === 'crashed') && !myBet;
   const canCashout = isActive && hasActiveBet;
 
   const currentWin = hasActiveBet ? (myBet.bet.amount * gameState.multiplier) : 0;
@@ -80,7 +80,7 @@ export function BetPanel({
               type="number" 
               value={amountStr}
               onChange={(e) => setAmountStr(e.target.value)}
-              disabled={!canBet}
+              disabled={!canBet || isPlacing}
               className="pl-7 bg-background border-border font-mono text-lg"
               step="1.00"
             />
@@ -90,7 +90,7 @@ export function BetPanel({
               <button 
                 key={val}
                 onClick={() => setAmountStr(val.toFixed(2))}
-                disabled={!canBet}
+                disabled={!canBet || isPlacing}
                 className="flex-1 text-xs py-1 rounded bg-secondary text-secondary-foreground hover:bg-secondary/80 disabled:opacity-50 transition-colors"
               >
                 +${val}
@@ -106,7 +106,7 @@ export function BetPanel({
                type="checkbox" 
                checked={useAuto} 
                onChange={(e) => setUseAuto(e.target.checked)}
-               disabled={!canBet}
+               disabled={!canBet || isPlacing}
                className="accent-primary"
              />
           </div>
@@ -116,7 +116,7 @@ export function BetPanel({
               type="number" 
               value={autoCashoutStr}
               onChange={(e) => setAutoCashoutStr(e.target.value)}
-              disabled={!canBet || !useAuto}
+              disabled={!canBet || !useAuto || isPlacing}
               className="pr-7 bg-background border-border font-mono text-lg"
               step="0.1"
             />
@@ -133,7 +133,7 @@ export function BetPanel({
             disabled={isPlacing || (parseFloat(amountStr) * 100 > balance)}
             className="w-full h-full text-2xl font-black tracking-widest uppercase rounded-xl transition-all hover:-translate-y-1 box-glow bg-primary hover:bg-primary/90 text-primary-foreground"
           >
-            {isPlacing ? "Placing..." : "Bet"}
+            {isPlacing ? "Placing..." : (isActive ? "Bet Next" : "Bet")}
           </Button>
         ) : canCashout ? (
           <Button 
