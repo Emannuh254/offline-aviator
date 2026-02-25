@@ -6,7 +6,8 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
-  balance: integer("balance").notNull().default(100000), // Stored in cents, e.g. 100000 = $1000.00
+  balance: integer("balance").notNull().default(0), // Changed from 100000 to 0
+  isAdmin: boolean("is_admin").notNull().default(false), // Added isAdmin flag
   createdAt: timestamp("created_at").defaultNow(),
 });
 

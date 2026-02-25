@@ -81,6 +81,7 @@ export function setupAuth(app: Express) {
       const user = await storage.createUser({
         ...req.body,
         password: hashedPassword,
+        isAdmin: false
       });
       req.login(user, (err) => {
         if (err) return next(err);
@@ -90,6 +91,12 @@ export function setupAuth(app: Express) {
       next(err);
     }
   });
+
+  // Seed Admin
+  (async () => {
+    const adminPassword = await hashPassword("admin1");
+    await storage.createAdminIfNotExists(adminPassword);
+  })();
 
   app.post("/api/login", passport.authenticate("local"), (req, res) => {
     res.status(200).json(req.user);

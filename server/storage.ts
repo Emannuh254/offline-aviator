@@ -7,6 +7,8 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUserBalance(id: number, balance: number): Promise<User>;
+  getAllUsers(): Promise<User[]>;
+  createAdminIfNotExists(passwordHash: string): Promise<void>;
   
   createRound(crashPoint: number, serverSeed: string, clientSeed: string, nonce: number): Promise<Round>;
   updateRoundStatus(id: number, status: string, endTime?: Date): Promise<Round>;
@@ -36,6 +38,22 @@ export class DatabaseStorage implements IStorage {
   async updateUserBalance(id: number, balance: number): Promise<User> {
     const [user] = await db.update(users).set({ balance }).where(eq(users.id, id)).returning();
     return user;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users);
+  }
+
+  async createAdminIfNotExists(passwordHash: string): Promise<void> {
+    const [existingAdmin] = await db.select().from(users).where(eq(users.username, 'admin'));
+    if (!existingAdmin) {
+      await db.insert(users).values({
+        username: 'admin',
+        password: passwordHash,
+        balance: 0,
+        isAdmin: true
+      });
+    }
   }
 
   async createRound(crashPoint: number, serverSeed: string, clientSeed: string, nonce: number): Promise<Round> {
