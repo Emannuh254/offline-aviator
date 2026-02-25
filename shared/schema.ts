@@ -1,38 +1,72 @@
-import { pgTable, text, serial, integer, doublePrecision, timestamp, boolean } from "drizzle-orm/pg-core";
+import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
+/* ================= USERS ================= */
+
+export const users = sqliteTable("users", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
-  balance: integer("balance").notNull().default(0), // Changed from 100000 to 0
-  isAdmin: boolean("is_admin").notNull().default(false), // Added isAdmin flag
-  createdAt: timestamp("created_at").defaultNow(),
+
+  balance: integer("balance").notNull().default(0),
+
+  isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
+
+  createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(
+    () => new Date(),
+  ),
 });
 
-export const rounds = pgTable("rounds", {
-  id: serial("id").primaryKey(),
-  crashPoint: doublePrecision("crash_point").notNull(),
+/* ================= ROUNDS ================= */
+
+export const rounds = sqliteTable("rounds", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+
+  crashPoint: real("crash_point").notNull(),
+
   serverSeed: text("server_seed").notNull(),
   clientSeed: text("client_seed").notNull(),
   nonce: integer("nonce").notNull(),
-  status: text("status", { enum: ['pending', 'betting', 'active', 'crashed'] }).notNull().default('pending'),
-  startTime: timestamp("start_time"),
-  endTime: timestamp("end_time"),
+
+  status: text("status", {
+    enum: ["pending", "betting", "active", "crashed"],
+  })
+    .notNull()
+    .default("pending"),
+
+  startTime: integer("start_time", { mode: "timestamp" }),
+  endTime: integer("end_time", { mode: "timestamp" }),
 });
 
-export const bets = pgTable("bets", {
-  id: serial("id").primaryKey(),
+/* ================= BETS ================= */
+
+export const bets = sqliteTable("bets", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+
   userId: integer("user_id").notNull(),
   roundId: integer("round_id").notNull(),
-  amount: integer("amount").notNull(), // in cents
-  cashoutMultiplier: doublePrecision("cashout_multiplier"),
-  autoCashout: doublePrecision("auto_cashout"),
-  winAmount: integer("win_amount"), // in cents
-  status: text("status", { enum: ['active', 'won', 'lost'] }).notNull().default('active'),
-  createdAt: timestamp("created_at").defaultNow(),
+
+  amount: integer("amount").notNull(),
+
+  cashoutMultiplier: real("cashout_multiplier"),
+  autoCashout: real("auto_cashout"),
+
+  winAmount: integer("win_amount"),
+
+  status: text("status", {
+    enum: ["active", "won", "lost"],
+  })
+    .notNull()
+    .default("active"),
+
+  createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(
+    () => new Date(),
+  ),
 });
+
+/* ================= ZOD ================= */
 
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -43,6 +77,8 @@ export const insertBetSchema = createInsertSchema(bets).pick({
   amount: true,
   autoCashout: true,
 });
+
+/* ================= TYPES ================= */
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
